@@ -70,10 +70,16 @@ public class MainActivity extends Activity implements TerminalSessionClient, Ter
     }).start();
   }
 
+  void send(String s) {
+    if (ses == null) return;
+    byte[] b = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    ses.write(b, 0, b.length);
+  }
+
   Button key(String label, String seq) {
     Button bt = new Button(this);
     bt.setText(label);
-    bt.setOnClickListener(v -> { if (tv != null) tv.sendTextToTerminal(seq); });
+    bt.setOnClickListener(v -> { send(seq); });
     return bt;
   }
 
@@ -147,7 +153,7 @@ public class MainActivity extends Activity implements TerminalSessionClient, Ter
   public void onPasteTextFromClipboard(TerminalSession s) {
     ClipData d = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
     if (d != null && d.getItemCount() > 0 && d.getItemAt(0).getText() != null)
-      tv.sendTextToTerminal(d.getItemAt(0).getText().toString());
+      send(d.getItemAt(0).getText().toString());
   }
   public void onBell(TerminalSession s) {}
   public void onColorsChanged(TerminalSession s) {}
