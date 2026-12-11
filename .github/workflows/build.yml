@@ -7,6 +7,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Ambil proot dan Alpine
+        run: |
+          set -e
+          B=https://packages.termux.dev/apt/termux-main
+          curl -fsSL $B/dists/stable/main/binary-aarch64/Packages -o Packages
+          mkdir -p tmp app/src/main/jniLibs/arm64-v8a app/src/main/assets
+          for pkg in proot libtalloc; do
+            F=$(awk -v p="$pkg" '$1=="Package:"{c=$2} c==p && $1=="Filename:"{print $2; exit}' Packages)
+            curl -fsSL "$B/$F" -o tmp/$pkg.deb
+            mkdir -p tmp/$pkg
+            (cd tmp/$pkg && ar x ../$pkg.deb && tar xf data.tar.xz)
+          done
+          J=app/src/main/jniLibs/arm64-v8a
+          U=tmp/proot/data/data/com.termux/files/usr
+          cp $U/bin/proot $J/libproot.so
+          cp $U/libexec/proot/loader $J/libproot-loader.so
+          cp $(find tmp/libtalloc -name 'libtalloc.so.*' -type f | head -1) $J/libtalloc.so
+          A=https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/aarch64
+          R=$(curl -fsSL $A/latest-releases.yaml | grep -o 'alpine-minirootfs-[0-9.]*-aarch64.tar.gz' | head -1)
+          curl -fsSL $A/$R -o app/src/main/assets/rootfs.tar.gz
+          ls -la $J app/src/main/assets
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
